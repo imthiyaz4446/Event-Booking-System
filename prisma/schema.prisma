@@ -23,6 +23,7 @@ model Event {
   title       String
   description String?
   capacity    Int
+  remaining Int @default(100)
   createdAt   DateTime @default(now())
 
   holds       Hold[]
@@ -38,8 +39,8 @@ model Hold {
   userId    String
   eventId   String
 
-  user       User  @relation(fields: [userId], references: [id])
-  event      Event @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id])
 
   createdAt DateTime @default(now())
 }
@@ -52,8 +53,8 @@ model Booking {
   userId    String
   eventId   String
 
-  user      User  @relation(fields: [userId], references: [id])
-  event     Event @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id])
 
   createdAt DateTime @default(now())
 }

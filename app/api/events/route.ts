@@ -10,6 +10,7 @@ export async function POST(req: Request) {
         title,
         description,
         capacity,
+        remaining: capacity,
       },
     });
 
@@ -18,9 +19,15 @@ export async function POST(req: Request) {
       event,
     });
   } catch (error) {
+    console.error(error);
+
     return NextResponse.json(
-      { error: "Failed to create event" },
-      { status: 500 }
+      {
+        error: "Failed to create event",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
@@ -38,9 +45,15 @@ export async function GET() {
       events,
     });
   } catch (error) {
+    console.error(error);
+
     return NextResponse.json(
-      { error: "Failed to fetch events" },
-      { status: 500 }
+      {
+        error: "Failed to fetch events",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
