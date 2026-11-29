@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: any) => {
       await tx.event.update({
         where: {
           id: hold.eventId,
