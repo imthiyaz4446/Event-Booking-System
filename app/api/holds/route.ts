@@ -3,57 +3,59 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
-    const { userId, eventId, quantity } = await req.json();
+    const { holdId } = await req.json();
 
-    if (!userId || !eventId || !quantity || quantity < 1) {
-      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    const hold = await prisma.hold.findUnique({
+      where: {
+        id: holdId,
+      },
+    });
+
+    if (!hold) {
+      return NextResponse.json(
+        { error: "Hold not found" },
+        { status: 404 }
+      );
     }
 
-    const hold = await prisma.$transaction(
-      async (tx) => {
-        const updated = await tx.event.updateMany({
-          where: {
-            id: eventId,
-            remaining: { gte: quantity },
-          },
-          data: {
-            remaining: { decrement: quantity },
-          },
-        });
-
-        if (updated.count === 0) {
-          throw new Error("SOLD_OUT");
-        }
-
-        const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
-
-        return tx.hold.create({
-          data: {
-            userId,
-            eventId,
-            quantity,
-            expiresAt,
-            status: "ACTIVE",
-          },
-        });
-      },
-      {
-        maxWait: 10000,
-        timeout: 10000,
-      }
-    );
-
-    return NextResponse.json({ success: true, hold });
-  } catch (error: any) {
-    if (error.message === "SOLD_OUT") {
+    if (hold.status !== "ACTIVE") {
       return NextResponse.json(
-        { error: "Not enough seats available" },
+        { error: "Hold already processed" },
         { status: 400 }
       );
     }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.event.update({
+        where: {
+          id: hold.eventId,
+        },
+        data: {
+          remaining: {
+            increment: hold.quantity,
+          },
+        },
+      });
+
+      await tx.hold.update({
+        where: {
+          id: hold.id,
+        },
+        data: {
+          status: "CANCELLED",
+        },
+      });
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Hold cancelled",
+    });
+  } catch (error) {
     console.error(error);
+
     return NextResponse.json(
-      { error: "Failed to create hold" },
+      { error: "Failed to cancel hold" },
       { status: 500 }
     );
   }

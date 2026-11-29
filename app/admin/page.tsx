@@ -1,95 +1,87 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-export default function Home() {
-  const [events, setEvents] = useState<any[]>([]);
+export default function AdminPage() {
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    loadEvents();
-  }, []);
+  async function handleSubmit(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
+    e.preventDefault();
 
-  async function loadEvents() {
-    const response = await fetch("/api/events");
-    const data = await response.json();
+    const form = new FormData(e.currentTarget);
 
-    setEvents(data.events || []);
-  }
-
-  async function bookTicket(eventId: string) {
-    const userId = prompt("Enter User ID");
-
-    if (!userId) return;
-
-    const response = await fetch("/api/bookings", {
+    const response = await fetch("/api/events", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        userId,
-        eventId,
-        quantity: 1,
+        title: form.get("title"),
+        description: form.get("description"),
+        capacity: Number(form.get("capacity")),
       }),
     });
 
     const data = await response.json();
 
     if (data.success) {
-      setMessage("✅ Booking created!");
+      setMessage("Event created successfully");
+      e.currentTarget.reset();
     } else {
-      setMessage(`❌ ${data.error}`);
+      setMessage(data.error);
     }
   }
 
   return (
-    <main className="max-w-5xl mx-auto p-8">
-      <h1 className="text-4xl font-bold mb-6">
-        Event Booking System
-      </h1>
+    <main className="max-w-2xl mx-auto p-8">
+      <div className="bg-white shadow-lg rounded-lg p-6">
+        <h1 className="text-3xl font-bold text-black mb-6">
+          Admin Dashboard
+        </h1>
 
-      {message && (
-        <div className="mb-4 p-3 bg-green-100 rounded">
-          {message}
-        </div>
-      )}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4"
+        >
+          <input
+            type="text"
+            name="title"
+            placeholder="Event Title"
+            className="w-full border border-gray-300 p-3 rounded text-black"
+            required
+          />
 
-      <div className="grid gap-4">
-        {events.map((event) => (
-          <div
-            key={event.id}
-            className="border rounded-lg p-4 shadow bg-white"
+          <textarea
+            name="description"
+            placeholder="Event Description"
+            className="w-full border border-gray-300 p-3 rounded text-black"
+            rows={4}
+            required
+          />
+
+          <input
+            type="number"
+            name="capacity"
+            placeholder="Capacity"
+            className="w-full border border-gray-300 p-3 rounded text-black"
+            required
+          />
+
+          <button
+            type="submit"
+            className="bg-purple-600 text-white px-6 py-3 rounded"
           >
-            <h2 className="text-2xl font-semibold">
-              {event.title}
-            </h2>
+            Create Event
+          </button>
+        </form>
 
-            <p>{event.description}</p>
-
-            <p className="mt-2">
-              Capacity: {event.capacity}
-            </p>
-
-            <p>
-              Remaining Seats: {event.remaining}
-            </p>
-
-            <button
-              disabled={event.remaining === 0}
-              onClick={() => bookTicket(event.id)}
-              className={`mt-4 px-4 py-2 rounded text-white ${
-                event.remaining === 0
-                  ? "bg-gray-400"
-                  : "bg-blue-600"
-              }`}
-            >
-              {event.remaining === 0
-                ? "Sold Out"
-                : "Book Ticket"}
-            </button>
-          </div>
-        ))}
+        {message && (
+          <p className="mt-4 text-black">
+            {message}
+          </p>
+        )}
       </div>
     </main>
   );
