@@ -29,7 +29,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      user,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
     });
   } catch (error) {
     console.error(error);
