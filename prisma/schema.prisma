@@ -20,10 +20,27 @@ model User {
 
 model Event {
   id          String   @id @default(cuid())
+
   title       String
   description String?
+
+  category    String   @default("Music")
+
+  venue       String   @default("Main Auditorium")
+  city        String   @default("Hyderabad")
+
+  imageUrl    String?
+
+  startDate   DateTime @default(now())
+  endDate     DateTime @default(now())
+
+  price       Float    @default(0)
+
+  featured    Boolean  @default(false)
+
   capacity    Int
-  remaining Int @default(100)
+  remaining   Int      @default(100)
+
   createdAt   DateTime @default(now())
 
   holds       Hold[]
@@ -47,7 +64,11 @@ model Hold {
 
 model Booking {
   id        String   @id @default(cuid())
+
   quantity  Int
+
+  seats     String?
+
   status    String   @default("CONFIRMED")
 
   userId    String

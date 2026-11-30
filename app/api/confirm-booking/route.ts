@@ -3,12 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
-    const {
-      userId,
-      eventId,
-      quantity,
-      idempotencyKey,
-    } = await req.json();
+    const { holdId, idempotencyKey } =
+      await req.json();
 
     const existingKey =
       await prisma.idempotencyKey.findUnique({
@@ -24,11 +20,40 @@ export async function POST(req: Request) {
       });
     }
 
+    const hold = await prisma.hold.findUnique({
+      where: {
+        id: holdId,
+      },
+    });
+
+    if (!hold) {
+      return NextResponse.json(
+        { error: "Hold not found" },
+        { status: 404 }
+      );
+    }
+
+    if (hold.status !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Hold already processed" },
+        { status: 400 }
+      );
+    }
+
     const booking = await prisma.booking.create({
       data: {
-        userId,
-        eventId,
-        quantity,
+        userId: hold.userId,
+        eventId: hold.eventId,
+        quantity: hold.quantity,
+      },
+    });
+
+    await prisma.hold.update({
+      where: {
+        id: hold.id,
+      },
+      data: {
+        status: "CONFIRMED",
       },
     });
 

@@ -2,141 +2,323 @@
 
 import { useEffect, useState } from "react";
 
-type EventItem = {
-  id: string;
-  title: string;
-  description?: string | null;
-  capacity: number;
-  remaining: number;
-};
-
 export default function AdminPage() {
-  const [events, setEvents] = useState<EventItem[]>([]);
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function loadEvents() {
-    try {
-      const response = await fetch("/api/events", { cache: "no-store" });
-      const data = await response.json();
-      setEvents(data.events || []);
-    } catch {
-      setMessage("Could not load events");
-    }
-  }
+  const [events, setEvents] = useState<any[]>([]);
+  const [previewImage, setPreviewImage] = useState("");
 
   useEffect(() => {
     loadEvents();
   }, []);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function loadEvents() {
+    const response = await fetch("/api/events");
+    const data = await response.json();
+    setEvents(data.events || []);
+  }
+
+  async function handleSubmit(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
-    const formEl = e.currentTarget;
-    const form = new FormData(formEl);
+    const form = new FormData(e.currentTarget);
 
-    setLoading(true);
-    setMessage("");
+    const response = await fetch("/api/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: form.get("title"),
+        description: form.get("description"),
+        category: form.get("category"),
+        venue: form.get("venue"),
+        city: form.get("city"),
+        imageUrl: form.get("imageUrl"),
+        startDate: form.get("startDate"),
+        endDate: form.get("endDate"),
+        price: Number(form.get("price")),
+        featured: form.get("featured") === "on",
+        capacity: Number(form.get("capacity")),
+      }),
+    });
 
-    try {
-      const response = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: form.get("title"),
-          description: form.get("description"),
-          capacity: Number(form.get("capacity")),
-        }),
-      });
+    const data = await response.json();
 
-      const data = await response.json();
+    if (data.success) {
+      setMessage("✅ Event Created");
+      e.currentTarget.reset();
+      setPreviewImage("");
+      loadEvents();
+    } else {
+      setMessage(data.error);
+    }
+  }
 
-      if (data.success) {
-        setMessage("Event created successfully");
-        formEl.reset();
-        loadEvents();
-      } else {
-        setMessage(data.detail || data.error || "Failed to create event");
-      }
-    } catch {
-      setMessage("Network error. Please try again.");
-    } finally {
-      setLoading(false);
+  async function deleteEvent(eventId: string) {
+    const response = await fetch("/api/events", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        eventId,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.success) {
+      setMessage("✅ Event Deleted");
+      loadEvents();
     }
   }
 
   return (
-    <main className="max-w-2xl mx-auto p-8">
-      <div className="bg-white shadow-lg rounded-lg p-6">
-        <h1 className="text-3xl font-bold text-black mb-6">
+    <main className="min-h-screen p-8">
+      <div className="max-w-7xl mx-auto">
+
+        <h1 className="text-5xl font-bold luxury-title mb-8">
           Admin Dashboard
         </h1>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="title"
-            placeholder="Event Title"
-            className="w-full border border-gray-300 p-3 rounded text-black"
-            required
-          />
+        <div className="glass-card p-8 mb-10">
 
-          <textarea
-            name="description"
-            placeholder="Event Description"
-            className="w-full border border-gray-300 p-3 rounded text-black"
-            rows={4}
-            required
-          />
+          <h2 className="text-3xl font-bold mb-6">
+            Create Event
+          </h2>
 
-          <input
-            type="number"
-            name="capacity"
-            min={1}
-            placeholder="Capacity"
-            className="w-full border border-gray-300 p-3 rounded text-black"
-            required
-          />
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-purple-600 text-white px-6 py-3 rounded disabled:opacity-50"
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-4"
           >
-            {loading ? "Creating..." : "Create Event"}
-          </button>
-        </form>
 
-        {message && <p className="mt-4 text-black">{message}</p>}
-      </div>
+            <input
+              name="title"
+              placeholder="Event Title"
+              className="w-full p-3 rounded"
+              required
+            />
 
-      <div className="bg-white shadow-lg rounded-lg p-6 mt-6">
-        <h2 className="text-xl font-semibold text-black mb-4">
-          Existing Events
-        </h2>
+            <textarea
+              name="description"
+              placeholder="Description"
+              rows={4}
+              className="w-full p-3 rounded"
+              required
+            />
 
-        {events.length === 0 ? (
-          <p className="text-gray-600">No events yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {events.map((ev) => (
-              <li
-                key={ev.id}
-                className="border border-gray-200 rounded p-3 flex justify-between items-start"
+            <select
+              name="category"
+              className="w-full p-3 rounded"
+              required
+            >
+              <option value="">
+                Select Category
+              </option>
+
+              <option value="Music">
+                Music
+              </option>
+
+              <option value="Sports">
+                Sports
+              </option>
+
+              <option value="Movie">
+                Movie
+              </option>
+
+              <option value="Comedy">
+                Comedy
+              </option>
+
+              <option value="Technology">
+                Technology
+              </option>
+
+              <option value="Gaming">
+                Gaming
+              </option>
+
+              <option value="Workshop">
+                Workshop
+              </option>
+
+              <option value="Conference">
+                Conference
+              </option>
+            </select>
+
+            <input
+              name="venue"
+              placeholder="Venue"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <input
+              name="city"
+              placeholder="City"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <input
+              type="datetime-local"
+              name="startDate"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <input
+              type="datetime-local"
+              name="endDate"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <input
+              type="number"
+              name="price"
+              placeholder="Ticket Price"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <input
+              name="imageUrl"
+              placeholder="Banner Image URL"
+              className="w-full p-3 rounded"
+              onChange={(e) =>
+                setPreviewImage(
+                  e.target.value
+                )
+              }
+            />
+
+            <input
+              type="file"
+              accept="image/*"
+              className="w-full p-3 rounded"
+            />
+
+            {previewImage && (
+              <img
+                src={previewImage}
+                alt="Preview"
+                className="w-full h-64 object-cover rounded-xl"
+              />
+            )}
+
+            <input
+              type="number"
+              name="capacity"
+              placeholder="Capacity"
+              className="w-full p-3 rounded"
+              required
+            />
+
+            <label className="flex gap-3 items-center">
+              <input
+                type="checkbox"
+                name="featured"
+              />
+              Featured Event
+            </label>
+
+            <button
+              type="submit"
+              className="gold-button w-full py-3 rounded-lg font-bold"
+            >
+              Create Event
+            </button>
+
+          </form>
+
+          {message && (
+            <div className="mt-4 text-green-400">
+              {message}
+            </div>
+          )}
+
+        </div>
+
+        <div className="glass-card p-8">
+
+          <h2 className="text-3xl font-bold mb-6">
+            Existing Events
+          </h2>
+
+          <div className="grid md:grid-cols-2 gap-6">
+
+            {events.map((event) => (
+              <div
+                key={event.id}
+                className="glass-card p-5"
               >
-                <div>
-                  <p className="font-medium text-black">{ev.title}</p>
-                  {ev.description && (
-                    <p className="text-sm text-gray-600">{ev.description}</p>
+                <h3 className="text-2xl font-bold">
+                  {event.title}
+                </h3>
+
+                <p className="mt-2">
+                  {event.description}
+                </p>
+
+                <p className="mt-3">
+                  🎭 {event.category}
+                </p>
+
+                <p>
+                  📍 {event.venue}
+                </p>
+
+                <p>
+                  🏙️ {event.city}
+                </p>
+
+                <p>
+                  💰 ₹{event.price}
+                </p>
+
+                <p>
+                  🎫 {event.remaining}/
+                  {event.capacity}
+                </p>
+
+                <p>
+                  📅{" "}
+                  {new Date(
+                    event.startDate
+                  ).toLocaleString(
+                    "en-IN",
+                    {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    }
                   )}
-                </div>
-                <span className="text-sm text-black whitespace-nowrap ml-4">
-                  {ev.remaining} / {ev.capacity} left
-                </span>
-              </li>
+                </p>
+
+                <button
+                  onClick={() =>
+                    deleteEvent(event.id)
+                  }
+                  className="mt-4 bg-red-600 px-4 py-2 rounded"
+                >
+                  Delete Event
+                </button>
+              </div>
             ))}
-          </ul>
-        )}
+
+          </div>
+
+        </div>
+
       </div>
     </main>
   );

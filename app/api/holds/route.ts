@@ -3,59 +3,64 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
-    const { holdId } = await req.json();
+    const {
+      userId,
+      eventId,
+      quantity,
+    } = await req.json();
 
-    const hold = await prisma.hold.findUnique({
-      where: {
-        id: holdId,
-      },
-    });
+    const event =
+      await prisma.event.findUnique({
+        where: {
+          id: eventId,
+        },
+      });
 
-    if (!hold) {
+    if (!event) {
       return NextResponse.json(
-        { error: "Hold not found" },
+        { error: "Event not found" },
         { status: 404 }
       );
     }
 
-    if (hold.status !== "ACTIVE") {
+    if (event.remaining < quantity) {
       return NextResponse.json(
-        { error: "Hold already processed" },
+        { error: "Not enough seats" },
         { status: 400 }
       );
     }
 
-    await prisma.$transaction(async (tx: any) => {
-      await tx.event.update({
-        where: {
-          id: hold.eventId,
+    await prisma.event.update({
+      where: {
+        id: eventId,
+      },
+      data: {
+        remaining: {
+          decrement: quantity,
         },
-        data: {
-          remaining: {
-            increment: hold.quantity,
-          },
-        },
-      });
+      },
+    });
 
-      await tx.hold.update({
-        where: {
-          id: hold.id,
-        },
-        data: {
-          status: "CANCELLED",
-        },
-      });
+    const hold = await prisma.hold.create({
+      data: {
+        userId,
+        eventId,
+        quantity,
+        expiresAt: new Date(
+          Date.now() + 2 * 60 * 1000
+        ),
+      },
     });
 
     return NextResponse.json({
       success: true,
-      message: "Hold cancelled",
+      hold,
     });
   } catch (error) {
     console.error(error);
 
     return NextResponse.json(
-      { error: "Failed to cancel hold" },
+      { error: "Failed to create hold" },
       { status: 500 }
     );
   }

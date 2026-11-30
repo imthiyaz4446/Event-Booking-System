@@ -1,28 +1,54 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
-
 export async function POST(req: Request) {
   try {
-    const { title, description, capacity } = await req.json();
+    const {
+      title,
+      description,
+      category,
+      venue,
+      city,
+      imageUrl,
+      startDate,
+      endDate,
+      price,
+      featured,
+      capacity,
+    } = await req.json();
 
     const event = await prisma.event.create({
       data: {
         title,
         description,
-        capacity,
-        remaining: capacity,
+        category,
+        venue,
+        city,
+        imageUrl,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        price: Number(price),
+        featured: Boolean(featured),
+        capacity: Number(capacity),
+        remaining: Number(capacity),
       },
     });
 
-    return NextResponse.json({ success: true, event });
+    return NextResponse.json({
+      success: true,
+      event,
+    });
   } catch (error) {
-    console.error("EVENTS POST ERROR:", error);
+    console.error(error);
 
     return NextResponse.json(
-      { error: "Failed to create event", detail: String(error) },
-      { status: 500 }
+      {
+        success: false,
+        error: "Failed to create event",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
@@ -30,16 +56,122 @@ export async function POST(req: Request) {
 export async function GET() {
   try {
     const events = await prisma.event.findMany({
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        startDate: "asc",
+      },
     });
 
-    return NextResponse.json({ success: true, events });
+    return NextResponse.json({
+      success: true,
+      events,
+    });
   } catch (error) {
-    console.error("EVENTS GET ERROR:", error);
+    console.error(error);
 
     return NextResponse.json(
-      { error: "Failed to fetch events", detail: String(error) },
-      { status: 500 }
+      {
+        success: false,
+        error: "Failed to fetch events",
+      },
+      {
+        status: 500,
+      }
+    );
+  }
+}
+
+export async function PUT(req: Request) {
+  try {
+    const {
+      id,
+      title,
+      description,
+      category,
+      venue,
+      city,
+      imageUrl,
+      startDate,
+      endDate,
+      price,
+      featured,
+      capacity,
+    } = await req.json();
+
+    const event = await prisma.event.update({
+      where: {
+        id,
+      },
+      data: {
+        title,
+        description,
+        category,
+        venue,
+        city,
+        imageUrl,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        price: Number(price),
+        featured: Boolean(featured),
+        capacity: Number(capacity),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      event,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to update event",
+      },
+      {
+        status: 500,
+      }
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { eventId } = await req.json();
+
+    await prisma.hold.deleteMany({
+      where: {
+        eventId,
+      },
+    });
+
+    await prisma.booking.deleteMany({
+      where: {
+        eventId,
+      },
+    });
+
+    await prisma.event.delete({
+      where: {
+        id: eventId,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Event deleted",
+    });
+  } catch (error) {
+    console.error(error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to delete event",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }

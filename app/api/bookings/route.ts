@@ -3,13 +3,21 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
-    const { userId, eventId, quantity } = await req.json();
+    const {
+      userId,
+      eventId,
+      quantity,
+      seats,
+    } = await req.json();
 
     const booking = await prisma.booking.create({
       data: {
         userId,
         eventId,
         quantity,
+        seats: Array.isArray(seats)
+          ? seats.join(",")
+          : seats,
       },
     });
 
@@ -21,8 +29,12 @@ export async function POST(req: Request) {
     console.error(error);
 
     return NextResponse.json(
-      { error: "Failed to create booking" },
-      { status: 500 }
+      {
+        error: "Failed to create booking",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }

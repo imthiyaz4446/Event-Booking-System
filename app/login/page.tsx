@@ -3,45 +3,73 @@
 import { useState } from "react";
 
 export default function Login() {
-  const [message, setMessage] = useState("");
+  const [message, setMessage] =
+    useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(
+      e.currentTarget
+    );
 
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: form.get("email"),
-        password: form.get("password"),
-      }),
-    });
+    const response = await fetch(
+      "/api/auth/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          email: form.get("email"),
+          password:
+            form.get("password"),
+        }),
+      }
+    );
 
-    const data = await response.json();
+    const data =
+      await response.json();
 
-    if (data.token) {
-      localStorage.setItem("token", data.token);
+    if (data.success) {
+      localStorage.setItem(
+        "token",
+        data.token
+      );
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(data.user)
+      );
     }
 
     setMessage(
-      data.success ? "Login successful!" : data.error
+      data.success
+        ? "Login Successful"
+        : data.error
     );
   }
 
   return (
     <main className="max-w-md mx-auto p-8">
-      <h1 className="text-3xl font-bold mb-6">Login</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <h1 className="text-4xl font-bold luxury-title mb-6">
+        Login
+      </h1>
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4"
+      >
+
         <input
           name="email"
           type="email"
           placeholder="Email"
-          className="w-full border p-2 rounded"
+          className="w-full p-3 rounded"
           required
         />
 
@@ -49,21 +77,23 @@ export default function Login() {
           name="password"
           type="password"
           placeholder="Password"
-          className="w-full border p-2 rounded"
+          className="w-full p-3 rounded"
           required
         />
 
         <button
           type="submit"
-          className="bg-green-600 text-white px-4 py-2 rounded"
+          className="gold-button w-full py-3 rounded-lg"
         >
           Login
         </button>
+
       </form>
 
-      {message && (
-        <p className="mt-4">{message}</p>
-      )}
+      <p className="mt-5">
+        {message}
+      </p>
+
     </main>
   );
 }
