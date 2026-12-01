@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 
 export default function AdminPage() {
   const [message, setMessage] = useState("");
-  const [events, setEvents] = useState<any[]>([]);
-  const [previewImage, setPreviewImage] = useState("");
+const [events, setEvents] = useState<any[]>([]);
+const [previewImage, setPreviewImage] =
+  useState("");
+const [editingEvent, setEditingEvent] =
+  useState<any>(null);
 
   useEffect(() => {
     loadEvents();
@@ -25,19 +28,22 @@ export default function AdminPage() {
     const form = new FormData(e.currentTarget);
 
     const response = await fetch("/api/events", {
-      method: "POST",
+  method: editingEvent
+    ? "PUT"
+    : "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        title: form.get("title"),
-        description: form.get("description"),
-        category: form.get("category"),
-        venue: form.get("venue"),
-        city: form.get("city"),
-        imageUrl: form.get("imageUrl"),
-        startDate: form.get("startDate"),
-        endDate: form.get("endDate"),
+     body: JSON.stringify({
+  id: editingEvent?.id,
+  title: form.get("title"),
+  description: form.get("description"),
+  category: form.get("category"),
+  venue: form.get("venue"),
+  city: form.get("city"),
+  imageUrl: form.get("imageUrl"),
+  startDate: form.get("startDate"),
+  endDate: form.get("endDate"),
         price: Number(form.get("price")),
         featured: form.get("featured") === "on",
         capacity: Number(form.get("capacity")),
@@ -47,8 +53,13 @@ export default function AdminPage() {
     const data = await response.json();
 
     if (data.success) {
-      setMessage("✅ Event Created");
+  setMessage(
+    editingEvent
+      ? "✅ Event Updated"
+      : "✅ Event Created"
+  );
       e.currentTarget.reset();
+      setEditingEvent(null);
       setPreviewImage("");
       loadEvents();
     } else {
@@ -56,26 +67,44 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteEvent(eventId: string) {
-    const response = await fetch("/api/events", {
+function editEvent(event: any) {
+  setEditingEvent(event);
+
+  setPreviewImage(
+    event.imageUrl || ""
+  );
+}
+
+async function deleteEvent(
+  eventId: string
+) {
+  const response = await fetch(
+    "/api/events",
+    {
       method: "DELETE",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type":
+          "application/json",
       },
       body: JSON.stringify({
         eventId,
       }),
-    });
-
-    const data = await response.json();
-
-    if (data.success) {
-      setMessage("✅ Event Deleted");
-      loadEvents();
     }
-  }
+  );
 
-  return (
+  const data =
+    await response.json();
+
+  if (data.success) {
+    setMessage(
+      "✅ Event Deleted"
+    );
+
+    loadEvents();
+  }
+}
+
+return (
     <main className="min-h-screen p-8">
       <div className="max-w-7xl mx-auto">
 
@@ -86,8 +115,10 @@ export default function AdminPage() {
         <div className="glass-card p-8 mb-10">
 
           <h2 className="text-3xl font-bold mb-6">
-            Create Event
-          </h2>
+  {editingEvent
+    ? "Edit Event"
+    : "Create Event"}
+</h2>
 
           <form
             onSubmit={handleSubmit}
@@ -95,19 +126,21 @@ export default function AdminPage() {
           >
 
             <input
-              name="title"
-              placeholder="Event Title"
-              className="w-full p-3 rounded"
-              required
-            />
+  name="title"
+  defaultValue={editingEvent?.title}
+  placeholder="Event Title"
+  className="w-full p-3 rounded"
+  required
+/>
 
             <textarea
-              name="description"
-              placeholder="Description"
-              rows={4}
-              className="w-full p-3 rounded"
-              required
-            />
+  name="description"
+  defaultValue={editingEvent?.description}
+  placeholder="Description"
+  rows={4}
+  className="w-full p-3 rounded"
+  required
+/>
 
             <select
               name="category"
@@ -152,14 +185,16 @@ export default function AdminPage() {
             </select>
 
             <input
-              name="venue"
-              placeholder="Venue"
-              className="w-full p-3 rounded"
-              required
-            />
+  name="venue"
+  defaultValue={editingEvent?.venue}
+  placeholder="Venue"
+  className="w-full p-3 rounded"
+  required
+/>
 
             <input
               name="city"
+              defaultValue={editingEvent?.city}
               placeholder="City"
               className="w-full p-3 rounded"
               required
@@ -182,6 +217,7 @@ export default function AdminPage() {
             <input
               type="number"
               name="price"
+              defaultValue={editingEvent?.price}
               placeholder="Ticket Price"
               className="w-full p-3 rounded"
               required
@@ -189,6 +225,7 @@ export default function AdminPage() {
 
             <input
               name="imageUrl"
+              defaultValue={editingEvent?.imageUrl}
               placeholder="Banner Image URL"
               className="w-full p-3 rounded"
               onChange={(e) =>
@@ -215,6 +252,7 @@ export default function AdminPage() {
             <input
               type="number"
               name="capacity"
+              defaultValue={editingEvent?.capacity}
               placeholder="Capacity"
               className="w-full p-3 rounded"
               required
@@ -229,13 +267,28 @@ export default function AdminPage() {
             </label>
 
             <button
-              type="submit"
-              className="gold-button w-full py-3 rounded-lg font-bold"
-            >
-              Create Event
-            </button>
+  type="submit"
+  className="gold-button w-full py-3 rounded-lg font-bold"
+>
+  {editingEvent
+    ? "Save Changes"
+    : "Create Event"}
+</button>
 
-          </form>
+{editingEvent && (
+  <button
+    type="button"
+    onClick={() => {
+      setEditingEvent(null);
+      setPreviewImage("");
+    }}
+    className="w-full mt-3 bg-gray-600 py-3 rounded-lg"
+  >
+    Cancel Edit
+  </button>
+)}
+
+</form>
 
           {message && (
             <div className="mt-4 text-green-400">
@@ -304,14 +357,30 @@ export default function AdminPage() {
                   )}
                 </p>
 
-                <button
-                  onClick={() =>
-                    deleteEvent(event.id)
-                  }
-                  className="mt-4 bg-red-600 px-4 py-2 rounded"
-                >
-                  Delete Event
-                </button>
+<div className="mt-4 flex gap-2">
+
+  <button
+    type="button"
+    onClick={() =>
+      editEvent(event)
+    }
+    className="bg-blue-600 px-4 py-2 rounded"
+  >
+    Edit Event
+  </button>
+
+  <button
+    type="button"
+    onClick={() =>
+      deleteEvent(event.id)
+    }
+    className="bg-red-600 px-4 py-2 rounded"
+  >
+    Delete Event
+  </button>
+
+</div>
+
               </div>
             ))}
 

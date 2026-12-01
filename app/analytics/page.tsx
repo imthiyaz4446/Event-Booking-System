@@ -19,23 +19,24 @@ export default function AnalyticsPage() {
   const totalEvents = events.length;
 
   const totalCapacity = events.reduce(
-    (sum, e) => sum + e.capacity,
+    (sum, event) => sum + event.capacity,
     0
   );
 
   const totalAvailable = events.reduce(
-    (sum, e) => sum + e.remaining,
+    (sum, event) => sum + event.remaining,
     0
   );
 
-  const totalBooked =
+  const totalSold =
     totalCapacity - totalAvailable;
 
-  const estimatedRevenue = events.reduce(
-    (sum, e) =>
+  const totalRevenue = events.reduce(
+    (sum, event) =>
       sum +
-      (e.capacity - e.remaining) *
-        (e.price || 0),
+      (event.capacity -
+        event.remaining) *
+        (event.price || 0),
     0
   );
 
@@ -60,11 +61,11 @@ export default function AnalyticsPage() {
 
         <div className="glass-card p-6">
           <p className="text-gray-400">
-            Seats Booked
+            Seats Sold
           </p>
 
           <h2 className="text-4xl font-bold">
-            {totalBooked}
+            {totalSold}
           </h2>
         </div>
 
@@ -80,56 +81,91 @@ export default function AnalyticsPage() {
 
         <div className="glass-card p-6">
           <p className="text-gray-400">
-            Estimated Revenue
+            Total Revenue
           </p>
 
           <h2 className="text-4xl font-bold">
-            ₹{estimatedRevenue}
+            ₹{totalRevenue}
           </h2>
         </div>
 
       </div>
 
-      <div className="glass-card p-8 mt-8">
+      <div className="glass-card mt-8 p-8">
 
         <h2 className="text-3xl font-bold mb-6">
-          Event Summary
+          Revenue Per Event
         </h2>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
 
-          {events.map((event) => (
-            <div
-              key={event.id}
-              className="border border-white/10 p-4 rounded-xl"
-            >
-              <h3 className="text-xl font-bold">
-                {event.title}
-              </h3>
+          {events.map((event) => {
 
-              <p>
-                Venue: {event.venue}
-              </p>
+            const sold =
+              event.capacity -
+              event.remaining;
 
-              <p>
-                Capacity:
-                {" "}
-                {event.capacity}
-              </p>
+            const revenue =
+              sold *
+              (event.price || 0);
 
-              <p>
-                Remaining:
-                {" "}
-                {event.remaining}
-              </p>
+            return (
+              <div
+                key={event.id}
+                className="border border-white/10 rounded-xl p-5"
+              >
 
-              <p>
-                Price:
-                {" "}
-                ₹{event.price}
-              </p>
-            </div>
-          ))}
+                <h3 className="text-2xl font-bold mb-3">
+                  {event.title}
+                </h3>
+
+                <div className="grid md:grid-cols-4 gap-4">
+
+                  <div>
+                    <p className="text-gray-400">
+                      Capacity
+                    </p>
+
+                    <p className="font-bold">
+                      {event.capacity}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">
+                      Seats Sold
+                    </p>
+
+                    <p className="font-bold">
+                      {sold}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">
+                      Remaining
+                    </p>
+
+                    <p className="font-bold">
+                      {event.remaining}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-gray-400">
+                      Revenue
+                    </p>
+
+                    <p className="font-bold text-green-400">
+                      ₹{revenue}
+                    </p>
+                  </div>
+
+                </div>
+
+              </div>
+            );
+          })}
 
         </div>
 
