@@ -1,13 +1,22 @@
 "use client";
-
 import { useEffect, useState } from "react";
+
 
 export default function AnalyticsPage() {
   const [events, setEvents] = useState<any[]>([]);
 
   useEffect(() => {
-    loadEvents();
-  }, []);
+  const user = JSON.parse(
+    sessionStorage.getItem("user") || "{}"
+  );
+
+  if (user.role !== "ADMIN") {
+    window.location.href = "/";
+    return;
+  }
+
+  loadEvents();
+}, []);
 
   async function loadEvents() {
     const response = await fetch("/api/events");

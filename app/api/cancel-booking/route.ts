@@ -25,15 +25,28 @@ export async function POST(req: Request) {
       );
     }
 
-    await prisma.$transaction(async (tx: any) => {
+    await prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({
+        where: {
+          id: booking.eventId,
+        },
+      });
+
+      if (!event) {
+        throw new Error("Event not found");
+      }
+
+      const newRemaining = Math.min(
+        event.capacity,
+        event.remaining + booking.quantity
+      );
+
       await tx.event.update({
         where: {
           id: booking.eventId,
         },
         data: {
-          remaining: {
-            increment: booking.quantity,
-          },
+          remaining: newRemaining,
         },
       });
 
@@ -55,8 +68,12 @@ export async function POST(req: Request) {
     console.error(error);
 
     return NextResponse.json(
-      { error: "Failed to cancel booking" },
-      { status: 500 }
+      {
+        error: "Failed to cancel booking",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }

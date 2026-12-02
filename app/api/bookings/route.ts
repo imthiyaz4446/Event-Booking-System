@@ -10,14 +10,100 @@ export async function POST(req: Request) {
       seats,
     } = await req.json();
 
-    const booking = await prisma.booking.create({
+    const event =
+      await prisma.event.findUnique({
+        where: {
+          id: eventId,
+        },
+      });
+
+    if (!event) {
+      return NextResponse.json(
+        {
+          error: "Event not found",
+        },
+        {
+          status: 404,
+        }
+      );
+    }
+
+    const requestedSeats =
+      Array.isArray(seats)
+        ? seats
+        : [];
+
+    const existingBookings =
+      await prisma.booking.findMany({
+        where: {
+          eventId,
+          status: "CONFIRMED",
+        },
+      });
+
+    const bookedSeats =
+      existingBookings.flatMap(
+        (booking) =>
+          booking.seats
+            ? booking.seats.split(",")
+            : []
+      );
+
+    const conflict =
+      requestedSeats.some(
+        (seat: string) =>
+          bookedSeats.includes(seat)
+      );
+
+    if (conflict) {
+      return NextResponse.json(
+        {
+          error:
+            "One or more seats already booked",
+        },
+        {
+          status: 400,
+        }
+      );
+    }
+
+    if (
+      event.remaining < quantity
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Not enough seats available",
+        },
+        {
+          status: 400,
+        }
+      );
+    }
+
+    const booking =
+      await prisma.booking.create({
+        data: {
+          userId,
+          eventId,
+          quantity,
+          seats: requestedSeats
+  .map((seat: string) =>
+    seat.trim()
+  )
+  .join(","),
+          status: "CONFIRMED",
+        },
+      });
+
+    await prisma.event.update({
+      where: {
+        id: eventId,
+      },
       data: {
-        userId,
-        eventId,
-        quantity,
-        seats: Array.isArray(seats)
-          ? seats.join(",")
-          : seats,
+        remaining: {
+          decrement: quantity,
+        },
       },
     });
 
@@ -30,7 +116,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        error: "Failed to create booking",
+        error:
+          "Failed to create booking",
       },
       {
         status: 500,

@@ -55,11 +55,19 @@ export async function POST(req: Request) {
 
 export async function GET() {
   try {
-    const events = await prisma.event.findMany({
-      orderBy: {
-        startDate: "asc",
-      },
-    });
+const events = await prisma.event.findMany({
+ include: {
+  bookings: {
+    where: {
+      status: "CONFIRMED",
+    },
+  },
+},
+  orderBy: {
+    startDate: "asc",
+  },
+});
+
 
     return NextResponse.json({
       success: true,

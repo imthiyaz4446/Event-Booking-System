@@ -7,44 +7,33 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
-  email     String   @unique
+  email     String    @unique
   password  String
-  role      String   @default("USER")
-  createdAt DateTime @default(now())
-
-  holds     Hold[]
+  role      String    @default("USER")
+  createdAt DateTime  @default(now())
   bookings  Booking[]
+  holds     Hold[]
 }
 
 model Event {
-  id          String   @id @default(cuid())
-
+  id          String    @id @default(cuid())
   title       String
   description String?
-
-  category    String   @default("Music")
-
-  venue       String   @default("Main Auditorium")
-  city        String   @default("Hyderabad")
-
-  imageUrl    String?
-
-  startDate   DateTime @default(now())
-  endDate     DateTime @default(now())
-
-  price       Float    @default(0)
-
-  featured    Boolean  @default(false)
-
   capacity    Int
-  remaining   Int      @default(100)
-
-  createdAt   DateTime @default(now())
-
-  holds       Hold[]
+  createdAt   DateTime  @default(now())
+  remaining   Int       @default(100)
+  category    String    @default("Music")
+  imageUrl    String?
+  city        String    @default("Hyderabad")
+  endDate     DateTime  @default(now())
+  featured    Boolean   @default(false)
+  price       Float     @default(0)
+  startDate   DateTime  @default(now())
+  venue       String    @default("Main Auditorium")
   bookings    Booking[]
+  holds       Hold[]
 }
 
 model Hold {
@@ -52,37 +41,28 @@ model Hold {
   quantity  Int
   expiresAt DateTime
   status    String   @default("ACTIVE")
-
   userId    String
   eventId   String
-
-  user      User     @relation(fields: [userId], references: [id])
-  event     Event    @relation(fields: [eventId], references: [id])
-
   createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 model Booking {
   id        String   @id @default(cuid())
-
   quantity  Int
-
-  seats     String?
-
   status    String   @default("CONFIRMED")
-
   userId    String
   eventId   String
-
-  user      User     @relation(fields: [userId], references: [id])
-  event     Event    @relation(fields: [eventId], references: [id])
-
   createdAt DateTime @default(now())
+  seats     String?
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 model IdempotencyKey {
-  id         String   @id @default(cuid())
-  key        String   @unique
-  bookingId  String?
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  key       String   @unique
+  bookingId String?
+  createdAt DateTime @default(now())
 }

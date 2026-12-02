@@ -3,71 +3,137 @@
 import { useState } from "react";
 
 export default function Signup() {
-  const [message, setMessage] = useState("");
+  const [message, setMessage] =
+    useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(
+      e.currentTarget
+    );
 
-    const response = await fetch("/api/auth/signup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: form.get("name"),
-        email: form.get("email"),
-        password: form.get("password"),
-      }),
-    });
+    const response = await fetch(
+      "/api/auth/signup",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          name: form.get("name"),
+          email: form.get("email"),
+          password:
+            form.get("password"),
+        }),
+      }
+    );
 
     const data = await response.json();
 
-    setMessage(data.success ? "Signup successful!" : data.error);
+    if (data.success) {
+      sessionStorage.clear();
+
+      setMessage(
+        "Signup successful!"
+      );
+
+      setTimeout(() => {
+        window.location.href =
+          "/login";
+      }, 1000);
+
+      return;
+    }
+
+    setMessage(data.error);
   }
 
   return (
-    <main className="max-w-md mx-auto p-8">
-      <h1 className="text-3xl font-bold mb-6">Sign Up</h1>
+    <main className="min-h-screen flex items-center justify-center relative overflow-hidden">
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          name="name"
-          placeholder="Name"
-          className="w-full border p-2 rounded"
-          required
-        />
+      <div className="luxury-bg">
+        <div className="luxury-circle-1"></div>
+        <div className="luxury-circle-2"></div>
+        <div className="luxury-circle-3"></div>
+      </div>
 
-        <input
-          name="email"
-          type="email"
-          placeholder="Email"
-          className="w-full border p-2 rounded"
-          required
-        />
+      <div className="absolute inset-0 opacity-[0.12]">
 
-        <input
-          name="password"
-          type="password"
-          placeholder="Password"
-          className="w-full border p-2 rounded"
-          required
-        />
+        <div className="absolute top-20 left-24 text-[120px] rotate-12 text-amber-50 animate-pulse">
+          🎭
+        </div>
 
-        <button
-          className="bg-blue-600 text-white px-4 py-2 rounded"
-          type="submit"
-        >
+        <div className="absolute top-20 right-24 text-[120px] -rotate-12 text-blue-50 animate-pulse">
+          🎵
+        </div>
+
+        <div className="absolute bottom-24 left-24 text-[120px] rotate-6 text-amber-50 animate-pulse">
+          🎟️
+        </div>
+
+        <div className="absolute bottom-24 right-24 text-[120px] -rotate-6 text-blue-50 animate-pulse">
+          🎤
+        </div>
+
+      </div>
+
+      <div className="relative z-10 max-w-md mx-auto text-center">
+
+        <h1 className="text-4xl font-bold luxury-title mb-6 whitespace-nowrap">
+          Event Booking System
+        </h1>
+
+        <h2 className="text-3xl font-bold luxury-title mb-6">
           Sign Up
-        </button>
-      </form>
+        </h2>
 
-      {message && (
-        <p className="mt-4 font-medium">
-          {message}
-        </p>
-      )}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4"
+        >
+          <input
+            name="name"
+            placeholder="Name"
+            className="w-full p-3 rounded"
+            required
+          />
+
+          <input
+            name="email"
+            type="email"
+            placeholder="Email"
+            className="w-full p-3 rounded"
+            required
+          />
+
+          <input
+            name="password"
+            type="password"
+            placeholder="Password"
+            className="w-full p-3 rounded"
+            required
+          />
+
+          <button
+            className="gold-button w-full py-3 rounded-lg"
+            type="submit"
+          >
+            Sign Up
+          </button>
+        </form>
+
+        {message && (
+          <p className="mt-5">
+            {message}
+          </p>
+        )}
+
+      </div>
+
     </main>
   );
 }
