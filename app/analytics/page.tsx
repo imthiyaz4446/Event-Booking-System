@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 
 
@@ -49,8 +50,28 @@ export default function AnalyticsPage() {
     0
   );
 
-  return (
-    <main className="max-w-7xl mx-auto">
+ return (
+  <main className="max-w-7xl mx-auto">
+
+    <div className="flex gap-3 mb-6">
+
+      <button
+        type="button"
+        onClick={() => window.history.back()}
+        className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg"
+      >
+        ← Back
+      </button>
+
+      <button
+        type="button"
+        onClick={() => window.history.forward()}
+        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+      >
+        Forward →
+      </button>
+
+    </div>
 
       <h1 className="text-5xl font-bold luxury-title mb-8">
         Analytics Dashboard
