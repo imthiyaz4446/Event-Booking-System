@@ -1,7 +1,6 @@
 "use client";
-
 import { useEffect, useState } from "react";
-
+import Footer from "@/components/Footer";
 export default function EventDetailsPage() {
  const [event, setEvent] = useState<any>(null);
 
@@ -331,12 +330,25 @@ const posterImage =
 </button>
 
         </div>
-
+<div
+  className="
+  absolute
+  bottom-0
+  left-0
+  w-full
+  h-32
+  bg-gradient-to-b
+  from-transparent
+  via-[#0f0f0f]
+  to-black
+  pointer-events-none
+  "
+/>
       </section>
 
       {/* ABOUT */}
 
-      <section className="bg-white text-black py-14">
+      <section className="relative bg-[#111] text-white pt-14 pb-32">
 
         <div className="max-w-7xl mx-auto px-10">
 
@@ -347,7 +359,7 @@ const posterImage =
   {event.title}
 </h3>
 
-          <p className="text-xl leading-10">
+          <p className="text-xl leading-10 text-gray-300">
             {event.description ||
               "No description available."}
           </p>
@@ -355,48 +367,8 @@ const posterImage =
         </div>
 
       </section>
+      <Footer />
 
-      {/* EVENT INFO */}
-
-      <section className="py-12">
-
-        <div className="max-w-7xl mx-auto px-10">
-
-          <h2 className="text-3xl font-bold mb-6">
-            Event Information
-          </h2>
-
-          <div className="grid md:grid-cols-2 gap-5">
-
-            <div className="glass-card p-5 rounded-xl">
-              Category: {event.category}
-            </div>
-
-            <div className="glass-card p-5 rounded-xl">
-              Venue: {event.venue}
-            </div>
-
-            <div className="glass-card p-5 rounded-xl">
-              City: {event.city}
-            </div>
-
-            <div className="glass-card p-5 rounded-xl">
-              Price: ₹{event.price}
-            </div>
-
-            <div className="glass-card p-5 rounded-xl">
-              Capacity: {event.capacity}
-            </div>
-
-            <div className="glass-card p-5 rounded-xl">
-              Remaining: {event.remaining}
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
 {showRatingModal && (
   <div
     className="
@@ -478,7 +450,6 @@ const posterImage =
     );
 
     await loadRatings();
-
     setShowRatingModal(false);
   }}
   className="

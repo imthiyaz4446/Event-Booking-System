@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import "./globals.css";
 
@@ -28,13 +29,15 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
-      <body>
-        <Navbar />
+   <body>
+  <Navbar />
 
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {children}
-        </div>
-      </body>
+  <div className="max-w-7xl mx-auto px-4 py-8">
+    {children}
+  </div>
+
+  <Footer />
+</body>
     </html>
   );
 }

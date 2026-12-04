@@ -62,7 +62,7 @@ export default function EventsPage() {
     ]);
 
     return (
-        <main>
+    <main className="relative">
 
             <section className="rounded-3xl overflow-hidden mb-10 glass-card p-12">
                 <div className="max-w-3xl">
@@ -280,8 +280,23 @@ export default function EventsPage() {
                 </div>
             )}
 
-        </section>
+          </section>
+
+        <div
+          className="
+          absolute
+          bottom-0
+          left-0
+          w-full
+          h-64
+          bg-gradient-to-b
+          from-transparent
+          via-[#000814]
+          to-black
+          pointer-events-none
+          "
+        />
 
     </main>
-  );
+);
 }
