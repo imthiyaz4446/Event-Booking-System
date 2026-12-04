@@ -41,14 +41,38 @@ export default function AnalyticsPage() {
   const totalSold =
     totalCapacity - totalAvailable;
 
-  const totalRevenue = events.reduce(
-    (sum, event) =>
+const totalRevenue = events.reduce(
+  (sum, event) =>
+    sum +
+    (event.capacity -
+      event.remaining) *
+      (event.price || 0),
+  0
+);
+
+const todayRevenue = events.reduce(
+  (sum, event) => {
+    const eventDate = new Date(
+      event.startDate
+    );
+
+    const today = new Date();
+
+    const isToday =
+      eventDate.toDateString() ===
+      today.toDateString();
+
+    if (!isToday) return sum;
+
+    return (
       sum +
       (event.capacity -
         event.remaining) *
-        (event.price || 0),
-    0
-  );
+        (event.price || 0)
+    );
+  },
+  0
+);
 
  return (
   <main className="max-w-7xl mx-auto">
@@ -77,7 +101,7 @@ export default function AnalyticsPage() {
         Analytics Dashboard
       </h1>
 
-      <div className="grid md:grid-cols-4 gap-6">
+      <div className="grid md:grid-cols-5 gap-6">
 
         <div className="glass-card p-6">
           <p className="text-gray-400">
@@ -109,6 +133,16 @@ export default function AnalyticsPage() {
           </h2>
         </div>
 
+
+<div className="glass-card p-6">
+  <p className="text-gray-400">
+    Today's Revenue
+  </p>
+
+  <h2 className="text-4xl font-bold text-green-400">
+    ₹{todayRevenue}
+  </h2>
+</div>
         <div className="glass-card p-6">
           <p className="text-gray-400">
             Total Revenue
@@ -130,7 +164,9 @@ export default function AnalyticsPage() {
         <div className="space-y-5">
 
           {events.map((event) => {
-
+const eventEnded =
+  new Date(event.startDate) <
+  new Date();
             const sold =
               event.capacity -
               event.remaining;
@@ -142,9 +178,17 @@ export default function AnalyticsPage() {
             return (
               <div
                 key={event.id}
-                className="border border-white/10 rounded-xl p-5"
+                className={`border border-white/10 rounded-xl p-5 ${
+  eventEnded
+    ? "opacity-40 grayscale"
+    : ""
+}`}
               >
-
+{eventEnded && (
+  <div className="inline-block bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold mb-3">
+    Event Ended
+  </div>
+)}
                 <h3 className="text-2xl font-bold mb-3">
                   {event.title}
                 </h3>

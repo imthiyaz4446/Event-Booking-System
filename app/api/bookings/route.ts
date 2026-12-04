@@ -10,24 +10,38 @@ export async function POST(req: Request) {
       seats,
     } = await req.json();
 
-    const event =
-      await prisma.event.findUnique({
-        where: {
-          id: eventId,
-        },
-      });
+ const event =
+  await prisma.event.findUnique({
+    where: {
+      id: eventId,
+    },
+  });
 
-    if (!event) {
-      return NextResponse.json(
-        {
-          error: "Event not found",
-        },
-        {
-          status: 404,
-        }
-      );
+if (!event) {
+  return NextResponse.json(
+    {
+      error: "Event not found",
+    },
+    {
+      status: 404,
     }
+  );
+}
 
+if (
+  new Date(event.endDate) <
+  new Date()
+) {
+  return NextResponse.json(
+    {
+      error:
+        "This event has already ended",
+    },
+    {
+      status: 400,
+    }
+  );
+}
     const requestedSeats =
       Array.isArray(seats)
         ? seats
@@ -67,6 +81,16 @@ export async function POST(req: Request) {
       );
     }
 
+if (event.remaining <= 0) {
+  return NextResponse.json(
+    {
+      error: "Event is housefull",
+    },
+    {
+      status: 400,
+    }
+  );
+}
     if (
       event.remaining < quantity
     ) {

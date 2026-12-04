@@ -41,14 +41,25 @@ export async function POST(req: Request) {
         event.remaining + booking.quantity
       );
 
-      await tx.event.update({
-        where: {
-          id: booking.eventId,
-        },
-        data: {
-          remaining: newRemaining,
-        },
-      });
+      const updatedEvent = await tx.event.update({
+  where: {
+    id: booking.eventId,
+  },
+  data: {
+    remaining: newRemaining,
+  },
+});
+
+console.log(
+  "Booking Cancel:",
+  booking.id,
+  "Qty:",
+  booking.quantity,
+  "Old Remaining:",
+  event.remaining,
+  "New Remaining:",
+  updatedEvent.remaining
+);
 
       await tx.booking.update({
         where: {

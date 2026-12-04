@@ -14,13 +14,26 @@ export default function BookPage() {
 
     const [availableSeats, setAvailableSeats] =
         useState<string[]>([]);
+
     const [bookedSeats, setBookedSeats] =
         useState<string[]>([]);
+
+const [heldSeats, setHeldSeats] =
+    useState<string[]>([]);
 
     const [message, setMessage] =
         useState("");
 
     const [loading, setLoading] =
+        useState(false);
+
+    const [holdTime, setHoldTime] =
+        useState<number | null>(null);
+
+    const [holdId, setHoldId] =
+        useState<string | null>(null);
+
+    const [showHoldCard, setShowHoldCard] =
         useState(false);
 
     const [currentUser, setCurrentUser] =
@@ -38,6 +51,30 @@ export default function BookPage() {
             );
         }
     }, []);
+
+    useEffect(() => {
+        if (holdTime === null) return;
+
+        const timer = setInterval(() => {
+            setHoldTime((prev) => {
+                if (prev === null) {
+                    return null;
+                }
+
+                if (prev <= 1) {
+                    clearInterval(timer);
+
+                    releaseHold();
+
+                    return null;
+                }
+
+                return prev - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [holdTime]);
 
     async function loadEvent() {
         const params =
@@ -66,18 +103,31 @@ export default function BookPage() {
         if (found) {
 
             const booked =
-  found.bookings?.flatMap(
-    (booking: any) =>
-      booking.seats
-        ? booking.seats
-            .split(",")
-            .map((seat: string) =>
-              seat.trim()
-            )
-        : []
-  ) || [];
+                found.bookings?.flatMap(
+                    (booking: any) =>
+                        booking.seats
+                            ? booking.seats
+                                .split(",")
+                                .map((seat: string) =>
+                                    seat.trim()
+                                )
+                            : []
+                ) || [];
 
             setBookedSeats(booked);
+            const held =
+    found.holds?.flatMap(
+        (hold: any) =>
+            hold.seats
+                ? hold.seats
+                    .split(",")
+                    .map((seat: string) =>
+                        seat.trim()
+                    )
+                : []
+    ) || [];
+
+setHeldSeats(held);
 
             generateSeats(
                 found.capacity
@@ -160,230 +210,346 @@ export default function BookPage() {
     async function confirmBooking() {
         try {
             if (!currentUser) {
-                setMessage(
-                    "Please login first"
-                );
+                setMessage("Please login first");
                 return;
             }
 
             if (!event) {
-                setMessage(
-                    "Event not found"
-                );
+                setMessage("Event not found");
+                return;
+            }
+
+            if (selectedSeats.length === 0) {
+                setMessage("Please select seats");
                 return;
             }
 
             setLoading(true);
 
-            const response =
-                await fetch(
-                    "/api/bookings",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-                        body: JSON.stringify({
-                            userId:
-                                currentUser.id,
-                            eventId:
-                                event.id,
-                            quantity:
-                                selectedSeats.length,
-                            seats:
-                                selectedSeats,
-                        }),
-                    }
+            const holdResponse = await fetch(
+                "/api/holds",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        userId: currentUser.id,
+                        eventId: event.id,
+                        quantity: selectedSeats.length,
+                        seats: selectedSeats,
+                    }),
+                }
+            );
+
+            const holdData =
+                await holdResponse.json();
+
+            if (!holdData.success) {
+                setMessage(
+                    holdData.error ||
+                    "Failed to create hold"
                 );
+                return;
+            }
 
-            const data =
-                await response.json();
+            setHoldTime(60);
 
-           if (data.success) {
-  setMessage(
-    "✅ Booking Confirmed"
-  );
+            setHoldId(
+                holdData.hold.id
+            );
 
-  setSelectedSeats([]);
+            setShowHoldCard(true);
 
-  loadEvent();
-} else {
             setMessage(
-                data.error ||
+                "Seats held successfully"
+            );
+
+            setLoading(false);
+
+            return;
+
+        } catch (error) {
+            console.error(error);
+
+            setMessage(
                 "Booking failed"
             );
+        } finally {
+            setLoading(false);
         }
-    } catch (error) {
-        console.error(error);
-
-        setMessage(
-            "Booking failed"
-        );
-    } finally {
-        setLoading(false);
     }
-}
 
-return (
-    <main className="max-w-7xl mx-auto">
+    async function confirmHeldBooking() {
+        if (!holdId) return;
 
-        <div className="glass-card p-8">
+        const response = await fetch(
+            "/api/confirm-booking",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    holdId,
+                    idempotencyKey: crypto.randomUUID(),
+                }),
+            }
+        );
 
-            <h1 className="text-5xl font-bold luxury-title mb-4">
-                {event?.title ||
-                    "Select Seats"}
-            </h1>
+        const data = await response.json();
 
-            {event && (
-                <div className="mb-6 space-y-2">
+        if (data.success) {
+            setHoldId(null);
 
-                    <p>
-                        📍 {event.venue}
-                    </p>
+            setShowHoldCard(false);
 
-                    <p>
-                        🏙️ {event.city}
-                    </p>
+            setHoldTime(null);
 
-                    <p>
-                        💰 ₹{event.price}
-                    </p>
+            setSelectedSeats([]);
 
-                    <p>
-                        🎫 Capacity:
-                        {" "}
-                        {event.capacity}
-                    </p>
+            setMessage(
+                "✅ Booking Confirmed"
+            );
 
-                </div>
-            )}
+            loadEvent();
+        }
+    }
 
-            <div className="bg-gray-700 rounded-full h-4 mb-8" />
+    async function releaseHold() {
+        if (!holdId) return;
 
-            <p className="text-center mb-8 text-lg font-bold">
-                SCREEN
-            </p>
+        await fetch(
+            "/api/cancel-hold",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    holdId,
+                }),
+            }
+        );
 
-            <div className="flex flex-wrap gap-2 justify-center">
+        setShowHoldCard(false);
+        setHoldTime(null);
+        setSelectedSeats([]);
 
-                {availableSeats.map(
-                    (seat) => {
-                        const selected =
-                            selectedSeats.includes(
-                                seat
-                            );
+        setMessage("Hold Released");
 
-                        const booked =
-                            bookedSeats.includes(
-                                seat
-                            );
+        loadEvent();
+    }
+    return (
+        <main className="max-w-7xl mx-auto">
 
-                        return (
-                            <button
-                                key={seat}
-                                onClick={() => {
-                                    if (booked) return;
+            <div className="glass-card p-8">
 
-                                    toggleSeat(seat);
-                                }}
-                                className={`w-16 h-12 rounded-lg border font-bold ${booked
+                <h1 className="text-5xl font-bold luxury-title mb-4">
+                    {event?.title ||
+                        "Select Seats"}
+                </h1>
+
+                {event && (
+                    <div className="mb-6 space-y-2">
+
+                        <p>
+                            📍 {event.venue}
+                        </p>
+
+                        <p>
+                            🏙️ {event.city}
+                        </p>
+
+                        <p>
+                            💰 ₹{event.price}
+                        </p>
+
+                        <p>
+                            🎫 Capacity:
+                            {" "}
+                            {event.capacity}
+                        </p>
+
+                    </div>
+                )}
+
+                <div className="bg-gray-700 rounded-full h-4 mb-8" />
+
+                <p className="text-center mb-8 text-lg font-bold">
+                    SCREEN
+                </p>
+
+                <div className="flex flex-wrap gap-2 justify-center">
+
+                    {availableSeats.map(
+                        (seat) => {
+      const selected =
+    selectedSeats.includes(
+        seat
+    );
+
+const booked =
+    bookedSeats.includes(
+        seat
+    );
+
+const held =
+    heldSeats.includes(
+        seat
+    );
+
+                            return (
+                                <button
+                                    key={seat}
+                                    onClick={() => {
+                                        if (booked || held) return;
+
+                                        toggleSeat(seat);
+                                    }}
+                                    className={`w-16 h-12 rounded-lg border font-bold ${booked
                                         ? "bg-gray-500 border-gray-300 text-white cursor-not-allowed opacity-70"
+                                        : held
+                                        ? "bg-yellow-500 border-yellow-300 text-black cursor-not-allowed"
                                         : selected
                                             ? "bg-blue-600"
                                             : "bg-green-600 hover:bg-green-500"
-                                    }`}
+                                        }`}
+                                >
+                                    {seat}
+                                </button>
+                            );
+                        }
+                    )}
+
+                </div>
+
+            </div>
+            <div className="flex justify-center gap-6 mt-6 text-sm">
+
+    <div className="flex items-center gap-2">
+        <div className="w-4 h-4 bg-green-600 rounded"></div>
+        Available
+    </div>
+
+    <div className="flex items-center gap-2">
+        <div className="w-4 h-4 bg-blue-600 rounded"></div>
+        Selected
+    </div>
+
+    <div className="flex items-center gap-2">
+        <div className="w-4 h-4 bg-yellow-500 rounded"></div>
+        Held
+    </div>
+
+    <div className="flex items-center gap-2">
+        <div className="w-4 h-4 bg-gray-400 rounded"></div>
+        Booked
+    </div>
+
+</div>
+            <div className="glass-card mt-8 p-6">
+
+                <h2 className="text-2xl font-bold mb-4">
+                    Booking Summary
+                </h2>
+                {showHoldCard && (
+                    <div className="mb-6 p-5 rounded-xl border border-amber-500 bg-amber-500/10">
+
+                        <p className="text-center text-amber-400 mb-2">
+                            Hold Expires In
+                        </p>
+
+                      <p className="text-center text-5xl font-bold text-red-400 mb-4">
+    {String(
+        Math.floor((holdTime ?? 0) / 60)
+    ).padStart(2, "0")}
+    :
+    {String(
+        (holdTime ?? 0) % 60
+    ).padStart(2, "0")}
+</p>
+
+                        <div className="grid grid-cols-2 gap-3">
+
+                            <button
+                                onClick={
+                                    confirmHeldBooking
+                                }
+                                className="bg-green-600 py-3 rounded-lg font-bold"
+                            >
+                                Confirm Booking
+                            </button>
+
+                            <button
+                                onClick={releaseHold}
+                                className="bg-red-600 py-3 rounded-lg font-bold"
+                            >
+                                Release Hold
+                            </button>
+
+                        </div>
+
+                    </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 mb-4">
+
+                    {selectedSeats.map(
+                        (seat) => (
+                            <span
+                                key={seat}
+                                className="bg-blue-600 px-3 py-1 rounded"
                             >
                                 {seat}
-                            </button>
-                        );
-                    }
-                )}
+                            </span>
+                        )
+                    )}
 
-            </div>
-
-        </div>
-        <div className="flex justify-center gap-6 mt-6 text-sm">
-
-            <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-green-600 rounded"></div>
-                Available
-            </div>
-
-            <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-blue-600 rounded"></div>
-                Selected
-            </div>
-
-            <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-gray-400 rounded"></div>
-                Booked
-            </div>
-
-        </div>
-        <div className="glass-card mt-8 p-6">
-
-            <h2 className="text-2xl font-bold mb-4">
-                Booking Summary
-            </h2>
-
-            <div className="flex flex-wrap gap-2 mb-4">
-
-                {selectedSeats.map(
-                    (seat) => (
-                        <span
-                            key={seat}
-                            className="bg-blue-600 px-3 py-1 rounded"
-                        >
-                            {seat}
-                        </span>
-                    )
-                )}
-
-            </div>
-
-            <p>
-                Seats Count:
-                {" "}
-                {
-                    selectedSeats.length
-                }
-            </p>
-
-            <p>
-                Price Per Seat:
-                {" "}
-                ₹
-                {pricePerSeat}
-            </p>
-
-            <p className="text-3xl font-bold luxury-title mt-3">
-                ₹{totalPrice}
-            </p>
-
-            <button
-                disabled={
-                    selectedSeats.length ===
-                    0 || loading
-                }
-                onClick={
-                    confirmBooking
-                }
-                className="gold-button w-full mt-6 py-3 rounded-lg"
-            >
-                {loading
-                    ? "Processing..."
-                    : "Confirm Booking"}
-            </button>
-
-            {message && (
-                <div className="mt-5">
-                    {message}
                 </div>
-            )}
 
-        </div>
+                <p>
+                    Seats Count:
+                    {" "}
+                    {
+                        selectedSeats.length
+                    }
+                </p>
 
-    </main>
-);
-}
+                <p>
+                    Price Per Seat:
+                    {" "}
+                    ₹
+                    {pricePerSeat}
+                </p>
+
+                <p className="text-3xl font-bold luxury-title mt-3">
+                    ₹{totalPrice}
+                </p>
+
+                <button
+                    disabled={
+                        selectedSeats.length ===
+                        0 || loading
+                    }
+                    onClick={
+                        confirmBooking
+                    }
+                    className="gold-button w-full mt-6 py-3 rounded-lg"
+                >
+                    {loading
+                        ? "Processing..."
+                        : "Confirm Booking"}
+                </button>
+
+                {message && (
+                    <div className="mt-5">
+                        {message}
+                    </div>
+                )}
+
+            </div>
+
+        </main>
+    );
+    }

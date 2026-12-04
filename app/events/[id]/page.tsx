@@ -16,6 +16,9 @@ const [averageRating, setAverageRating] =
 
 const [totalRatings, setTotalRatings] =
   useState<number>(0);
+  
+  const [ratingStats, setRatingStats] =
+  useState<any>(null);
 
 useEffect(() => {
   loadEvent();
@@ -59,22 +62,30 @@ async function loadRatings() {
   setTotalRatings(
     data.count || 0
   );
+  setRatingStats(data);
 }
 
-  if (!event) {
-    return (
-      <main className="min-h-screen flex items-center justify-center text-white">
-        Loading Event...
-      </main>
-    );
-  }
 
- const posterImage =
-  event.imageUrl &&
-  event.imageUrl.trim() !== ""
+if (!event) {
+  return (
+    <main className="min-h-screen flex items-center justify-center text-white">
+      Loading Event...
+    </main>
+  );
+}
+
+const eventEnded =
+  new Date(event.endDate) <
+  new Date();
+
+const housefull =
+  event.remaining <= 0;
+const posterImage =
+  event.imageUrl?.trim()
     ? event.imageUrl
     : "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop";
   return (
+    
     <main className="bg-[#111] min-h-screen">
 
       {/* HERO SECTION */}
@@ -156,9 +167,17 @@ async function loadRatings() {
     ⭐ {averageRating ?? 0}/5
   </p>
 
-  <p className="text-gray-400">
-    {totalRatings ?? 0} Ratings
-  </p>
+ <p className="text-gray-400">
+  {totalRatings ?? 0} Ratings
+</p>
+
+<p className="text-sm text-gray-400">
+  ⭐⭐⭐⭐⭐ {ratingStats?.fiveStar || 0}
+</p>
+
+<p className="text-sm text-gray-400">
+  ⭐⭐⭐⭐ {ratingStats?.fourStar || 0}
+</p>
 </div>
 
                <button
@@ -218,25 +237,58 @@ async function loadRatings() {
 
               {/* BOOK BUTTON */}
 
-              <a
-                href={`/book?eventId=${event.id}`}
-              >
-                <button
-                  className="
-                  mt-8
-                  bg-red-600
-                  hover:bg-red-700
-                  px-14
-                  py-4
-                  rounded-xl
-                  font-bold
-                  text-lg
-                "
-                >
-                  Book Tickets
-                </button>
-              </a>
-
+              {housefull ? (
+  <button
+    disabled
+    className="
+      mt-8
+      bg-gray-600
+      px-14
+      py-4
+      rounded-xl
+      font-bold
+      text-lg
+      cursor-not-allowed
+    "
+  >
+    HOUSEFULL
+  </button>
+) : eventEnded ? (
+  <button
+    disabled
+    className="
+      mt-8
+      bg-gray-600
+      px-14
+      py-4
+      rounded-xl
+      font-bold
+      text-lg
+      cursor-not-allowed
+    "
+  >
+    EVENT ENDED
+  </button>
+) : (
+  <a
+    href={`/book?eventId=${event.id}`}
+  >
+    <button
+      className="
+        mt-8
+        bg-red-600
+        hover:bg-red-700
+        px-14
+        py-4
+        rounded-xl
+        font-bold
+        text-lg
+      "
+    >
+      Book Tickets
+    </button>
+  </a>
+)}
             </div>
           </div>
 

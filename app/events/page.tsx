@@ -164,24 +164,61 @@ export default function EventsPage() {
             ) : (
                 <div className="grid md:grid-cols-3 gap-8">
 
-                    {filteredEvents.map((event) => (
-                        <a
-                            key={event.id}
-                            href={`/events/${event.id}`}
-                            className="block"
-                        >
-                            <div className="event-card glass-card overflow-hidden hover:scale-105 transition duration-300 cursor-pointer">
-                                <img
-src={
-  event.imageUrl ||
-  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop"
-}
-                                    alt={event.title}
-                                    className="w-full h-56 object-cover"
-                                />
+                    {filteredEvents.map((event) => {
+
+    const eventEnded =
+        new Date(event.endDate) < new Date();
+
+    const housefull =
+        event.remaining <= 0;
+
+    return (
+  <a
+    key={event.id}
+    href={
+      eventEnded
+        ? "#"
+        : `/events/${event.id}`
+    }
+    onClick={(e) => {
+      if (eventEnded) {
+        e.preventDefault();
+        alert(
+          "This event has ended."
+        );
+      }
+    }}
+    className="block"
+  >
+
+    <div
+    className={`event-card glass-card overflow-hidden transition duration-300 cursor-pointer ${
+        eventEnded
+            ? "opacity-40 grayscale"
+            : "hover:scale-105"
+    }`}
+>
+<img
+  src={
+    event.imageUrl?.trim()
+      ? event.imageUrl
+      : "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop"
+  }
+  alt={event.title}
+  className="w-full h-56 object-cover"
+  onError={(e) => {
+    e.currentTarget.src =
+      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1200&auto=format&fit=crop";
+  }}
+/>
+
 
                                 <div className="p-5">
-
+{eventEnded && (
+    <div className="inline-block bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold mb-3">
+        Event Ended
+    </div>
+)}
                                     {event.featured && (
                                         <div className="inline-block bg-amber-500 text-black px-3 py-1 rounded-full text-sm font-bold mb-3">
                                             Featured
@@ -193,6 +230,11 @@ src={
                                     </h3>
 
                                     <div className="space-y-2 text-sm">
+                                        {housefull && (
+  <div className="inline-block bg-red-700 text-white px-3 py-1 rounded-full text-sm font-bold mb-3">
+    HOUSEFULL
+  </div>
+)}
 
                                         <p>🎭 {event.category}</p>
 
@@ -201,6 +243,11 @@ src={
                                         <p>🏙️ {event.city}</p>
 
                                         <p>💰 ₹{event.price}</p>
+
+<p>
+  🎟️ Capacity: {event.capacity}
+</p>
+                                        
 
                                         <p>
                                             📅{" "}
@@ -228,7 +275,8 @@ src={
                             </div>
 
                         </a>
-                                                                ))}
+                                                                                  );
+                })}
                 </div>
             )}
 

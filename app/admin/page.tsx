@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [events, setEvents] = useState<any[]>([]);
+  const [ratingStats, setRatingStats] =
+  useState<Record<string, any>>({});
   const [previewImage, setPreviewImage] =
     useState("");
   const [editingEvent, setEditingEvent] =
@@ -25,12 +27,39 @@ export default function AdminPage() {
     loadEvents();
   }, []);
 
-  async function loadEvents() {
-    const response = await fetch("/api/events");
-    const data = await response.json();
-    setEvents(data.events || []);
-  }
+  async function loadRatingStats(
+  eventId: string
+) {
+  const response =
+    await fetch(
+      `/api/rating?eventId=${eventId}`
+    );
 
+  const data =
+    await response.json();
+
+  setRatingStats((prev) => ({
+    ...prev,
+    [eventId]: data,
+  }));
+}
+
+async function loadEvents() {
+  const response =
+    await fetch("/api/events");
+
+  const data =
+    await response.json();
+
+  const fetchedEvents =
+    data.events || [];
+
+  setEvents(fetchedEvents);
+
+  for (const event of fetchedEvents) {
+    loadRatingStats(event.id);
+  }
+}
   async function handleSubmit(
     e: React.FormEvent<HTMLFormElement>
   ) {
@@ -38,7 +67,8 @@ export default function AdminPage() {
 
     const form = new FormData(e.currentTarget);
 
-    const response = await fetch("/api/events", {
+    const response = await fetch("/api/events", 
+      {
       method: editingEvent
         ? "PUT"
         : "POST",
@@ -229,7 +259,13 @@ function editEvent(event: any) {
                 className="w-full p-3 rounded"
                 required
               />
-
+<input
+  type="number"
+  name="capacity"
+  placeholder="Capacity"
+  className="w-full border p-3 rounded text-black"
+  required
+/>
               <input
                 type="number"
                 name="price"
@@ -239,47 +275,29 @@ function editEvent(event: any) {
                 required
               />
 
-              <input
-                name="imageUrl"
-                defaultValue={editingEvent?.imageUrl}
-                placeholder="Banner Image URL"
-                className="w-full p-3 rounded"
-                onChange={(e) =>
-                  setPreviewImage(
-                    e.target.value
-                  )
-                }
-              />
-
-              <input
-                type="file"
-                accept="image/*"
-                className="w-full p-3 rounded"
-              />
-
-              {previewImage && (
-                <img
-                  src={previewImage}
-                  alt="Preview"
-                  className="w-full h-64 object-cover rounded-xl"
-                />
-              )}
-
-              <input
-  type="number"
-  name="capacity"
-  placeholder="Capacity"
-  className="w-full border p-3 rounded text-black"
-  required
+          <input
+  name="imageUrl"
+  defaultValue={editingEvent?.imageUrl}
+  placeholder="Banner Image URL"
+  className="w-full p-3 rounded"
+  onChange={(e) => {
+  console.log(e.target.value);
+  setPreviewImage(
+    e.target.value.trim()
+  );
+}}
 />
-
-<input
-  type="number"
-  name="price"
-  placeholder="Ticket Price"
-  className="w-full border p-3 rounded text-black"
-  required
-/>
+{previewImage && (
+  <img
+    src={previewImage}
+    alt="Preview"
+    className="w-full h-64 object-cover rounded-xl"
+    onError={(e) => {
+      e.currentTarget.style.display =
+        "none";
+    }}
+  />
+)}
 
               <label className="flex gap-3 items-center">
                 <input
@@ -362,6 +380,49 @@ function editEvent(event: any) {
                     🎫 {event.remaining}/
                     {event.capacity}
                   </p>
+                  <div className="mt-3 text-sm">
+  <p>
+    ⭐⭐⭐⭐⭐{" "}
+    {ratingStats[event.id]
+      ?.fiveStar || 0}
+  </p>
+
+  <p>
+    ⭐⭐⭐⭐{" "}
+    {ratingStats[event.id]
+      ?.fourStar || 0}
+  </p>
+
+  <p>
+    ⭐⭐⭐{" "}
+    {ratingStats[event.id]
+      ?.threeStar || 0}
+  </p>
+
+  <p>
+    ⭐⭐{" "}
+    {ratingStats[event.id]
+      ?.twoStar || 0}
+  </p>
+
+  <p>
+    ⭐{" "}
+    {ratingStats[event.id]
+      ?.oneStar || 0}
+  </p>
+
+  <p className="font-bold mt-2">
+    Average:{" "}
+    {ratingStats[event.id]
+      ?.average || 0}/5
+  </p>
+
+  <p>
+    Total Ratings:{" "}
+    {ratingStats[event.id]
+      ?.count || 0}
+  </p>
+</div>
 
                   <p>
                     📅{" "}

@@ -34,19 +34,51 @@ export async function POST(req: Request) {
     }
 
     if (hold.status !== "ACTIVE") {
+      if (
+  hold.expiresAt < new Date()
+) {
+  return NextResponse.json(
+    {
+      error: "Hold expired",
+    },
+    {
+      status: 400,
+    }
+  );
+}
       return NextResponse.json(
         { error: "Hold already processed" },
         { status: 400 }
       );
     }
+const existingBooking =
+  await prisma.booking.findFirst({
+    where: {
+      eventId: hold.eventId,
+      seats: hold.seats,
+      status: "CONFIRMED",
+    },
+  });
 
+if (existingBooking) {
+  return NextResponse.json(
+    {
+      error: "Seat already booked",
+    },
+    {
+      status: 400,
+    }
+  );
+}
     const booking = await prisma.booking.create({
-      data: {
-        userId: hold.userId,
-        eventId: hold.eventId,
-        quantity: hold.quantity,
-      },
-    });
+  data: {
+    userId: hold.userId,
+    eventId: hold.eventId,
+    quantity: hold.quantity,
+
+    seats: hold.seats,
+  },
+});
 
     await prisma.hold.update({
       where: {
